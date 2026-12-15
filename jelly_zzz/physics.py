@@ -32,6 +32,11 @@ def reset_object(arm):
     last_frame.pop(arm.name, None)
 
 
+def drop_bone(arm, bone_name):
+    """Forget one bone's spring so the next step starts from the keyed pose."""
+    _state.pop((arm.name, bone_name), None)
+
+
 def _dt(scene):
     fps = scene.render.fps / scene.render.fps_base
     if fps < 1e-3:
@@ -39,8 +44,9 @@ def _dt(scene):
     return 1.0 / fps, fps
 
 
-def _enabled_bones(arm):
-    return [pb for pb in arm.pose.bones if pb.jelly.enabled]
+def _simulated_bones(arm):
+    """Jelly bones the spring is allowed to move. A muted link stays in the chain."""
+    return [pb for pb in arm.pose.bones if pb.jelly.enabled and pb.jelly.simulate]
 
 
 def _topo(bones):
@@ -123,7 +129,7 @@ def step_object(arm, scene, settle_steps=0):
     """Advance or re-apply springs. settle_steps > 0 integrates without a new frame of animation."""
     if arm.mode == "EDIT":
         return
-    bones = _topo(_enabled_bones(arm))
+    bones = _topo(_simulated_bones(arm))
     if not bones:
         return
 
@@ -250,13 +256,9 @@ def step_object(arm, scene, settle_steps=0):
 
         # Squash only on tips. Scaling a parent moves connected children and
         # the chain starts fighting itself.
-        jiggle_names = {b.name for b in bones}
         for pb in bones:
-            children = [
-                child
-                for child in pb.children
-                if child.name in jiggle_names
-            ]
+            # A muted child is still parented here. Scaling the parent would drag it.
+            children = [child for child in pb.children if child.jelly.enabled]
             key = (arm.name, pb.name)
             state = _state.get(key)
             if state is None or children:
@@ -308,7 +310,12 @@ def separate_breasts(arm):
     breasts = [
         pb
         for pb in arm.pose.bones
-        if pb.jelly.enabled and pb.jelly.kind == "breast" and pb.jelly.collide
+        if (
+            pb.jelly.enabled
+            and pb.jelly.simulate
+            and pb.jelly.kind == "breast"
+            and pb.jelly.collide
+        )
     ]
     if len(breasts) < 2:
         return
@@ -375,7 +382,7 @@ def _reapply_positions(arm):
     """Write stored tails back onto bones. Used when Blender evaluates the same frame twice."""
     if arm.mode == "EDIT":
         return
-    bones = _topo(_enabled_bones(arm))
+    bones = _topo(_simulated_bones(arm))
     if not bones:
         return
     mw = arm.matrix_world

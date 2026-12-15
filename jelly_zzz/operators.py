@@ -328,7 +328,7 @@ class JELLY_OT_bake(bpy.types.Operator):
             self.report({"ERROR"}, "No armature")
             return {"CANCELLED"}
         scene = context.scene
-        names = [pb.name for pb in arm.pose.bones if pb.jelly.enabled]
+        names = [pb.name for pb in arm.pose.bones if pb.jelly.enabled and pb.jelly.simulate]
         if not names:
             self.report({"ERROR"}, "No jelly bones. Run Make Jelly first")
             return {"CANCELLED"}

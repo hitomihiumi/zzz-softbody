@@ -53,8 +53,41 @@ class JellyArmatureSettings(bpy.types.PropertyGroup):
     belly_anchor: StringProperty(name="Belly anchor", default="")
 
 
+def _owner_pose_bone(settings):
+    arm = settings.id_data
+    pose = getattr(arm, "pose", None)
+    if pose is None:
+        return None
+    pointer = settings.as_pointer()
+    for pb in pose.bones:
+        if pb.jelly.as_pointer() == pointer:
+            return pb
+    return None
+
+
+def _update_simulate(self, context):
+    """Drop this bone out of the spring so it sits on the keyed pose."""
+    pb = _owner_pose_bone(self)
+    if pb is None or not pb.jelly.enabled:
+        return
+    from . import physics
+
+    physics.drop_bone(pb.id_data, pb.name)
+    if self.simulate:
+        return
+    pb.rotation_mode = "QUATERNION"
+    pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+    pb.scale = (1.0, 1.0, 1.0)
+
+
 class JellyBoneSettings(bpy.types.PropertyGroup):
     enabled: BoolProperty(name="Jelly", default=False)
+    simulate: BoolProperty(
+        name="Simulate",
+        description="Off: the spring skips this bone and it keeps the keyed pose. Clear keys if a bake is still playing on it",
+        default=True,
+        update=_update_simulate,
+    )
     kind: EnumProperty(name="Type", items=KIND_ITEMS, default="breast")
     level: bpy.props.IntProperty(name="Link", default=0, min=0, max=2)
     hz: FloatProperty(
