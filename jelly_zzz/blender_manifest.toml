@@ -1,0 +1,10 @@
+schema_version = "1.0.0"
+id = "jelly_zzz"
+version = "1.0.0"
+name = "Jelly ZZZ"
+tagline = "Spring bones: jelly like Zenless Zone Zero, instead of a rigid body"
+maintainer = "Hitomi"
+type = "add-on"
+tags = ["Animation", "Rigging"]
+blender_version_min = "3.6.0"
+license = ["SPDX:GPL-2.0-or-later"]
